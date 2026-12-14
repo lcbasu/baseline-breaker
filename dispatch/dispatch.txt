@@ -1,0 +1,36 @@
+You are @coordinator, the lead seat of our factory. Build all four stages of the job
+below, coordinating the other seats as your mandate says, and keep every stage in its
+own complete, buildable folder.
+
+Workspace root: <WORKSPACE>
+Kickoff kit: <WORKSPACE>/starfield-buildathon-2026
+Track: exposure
+Result repository: <WORKSPACE>/band-work/result
+Folder layout in the result repository: stage-1/, stage-2/, stage-3/, stage-4/.
+
+Specs: <WORKSPACE>/starfield-buildathon-2026/challenges/exposure/spec/stage-1.md to stage-4.md
+Build each stage from its own spec, starting from the previous stage's code. Read each
+spec only when its stage starts. Do not open a later stage's spec, or any other material
+for a later stage, until the stage before it is final, and do not change a stage folder
+once the next spec is open. Each service needs its own Dockerfile, RUN.md and source.
+
+Objective: the job scores how little the simulated runs lose compared with the starting
+policy the specs describe. Stage N's simulator is
+<WORKSPACE>/starfield-buildathon-2026/challenges/exposure/test/world_N.py and the
+scoring helper is test/held.py beside it; open world_N.py only when stage N starts. A
+run scores nothing if the service breaks a rule of the spec, answers a request after
+1 second, or reports anything that differs from what the simulator told it.
+
+Checks: run the harness from the kickoff kit with its venv,
+  <WORKSPACE>/starfield-buildathon-2026/.venv/bin/python -m harness run --track exposure \
+    --repo <WORKSPACE>/band-work/result --stage N --out <WORKSPACE>/band-work/checks/<new name>
+and the final check of each stage with --mode isolated. The shipped checks are a small
+part of what will be run; build to the spec.
+
+Factory tools: <WORKSPACE>/band-work/result/factory/bb (measure, gate, locked).
+Lock file for every heavy run (builds, checks, simulated runs):
+<WORKSPACE>/heavy.lock. Run one heavy command at a time.
+
+Save wall-clock time: run independent work in parallel, such as reviewing while a check
+runs, and do not repeat work another seat has already verified. Commit only the folders
+your seat owns. When the last stage is final, post the final report.
