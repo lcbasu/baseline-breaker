@@ -103,9 +103,13 @@ def cmd_measure(args: argparse.Namespace) -> int:
     lock = pathlib.Path(args.lock) if args.lock else None
     try:
         with measure.exclusive(lock, args.lock_timeout) if lock else contextlib.nullcontext():
-            for service in (reference, candidate):
-                service.prepare()
-            pairs = measure.run_pairs(play, candidate, reference, slots, log)
+            try:
+                for service in (reference, candidate):
+                    service.prepare()
+                pairs = measure.run_pairs(play, candidate, reference, slots, log)
+            finally:
+                for service in (reference, candidate):
+                    service.cleanup()
     except (ServiceError, TimeoutError) as error:
         print(f"bb: {error}", file=sys.stderr)
         return FAIL

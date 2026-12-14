@@ -45,6 +45,8 @@ def test_docker_service_builds_runs_with_judge_limits_and_cleans_up() -> None:
     assert "PORT=8080" in run
     assert "127.0.0.1:4321:8080" in run
     assert remove == ["docker", "rm", "-f", "container123"]
+    service.cleanup()
+    assert fake.calls[-1] == ["docker", "image", "rm", "-f", "img:tag"]
 
 
 def test_docker_service_removes_the_container_when_it_never_gets_ready() -> None:
@@ -118,6 +120,7 @@ def test_url_service_prepare_and_running() -> None:
         service.prepare()
         with service.running() as base:
             assert base == url
+        service.cleanup()
 
 
 def test_run_command_reports_missing_programs_and_timeouts() -> None:

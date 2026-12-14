@@ -22,6 +22,9 @@ class FakeService:
     def prepare(self) -> None:
         return None
 
+    def cleanup(self) -> None:
+        return None
+
     @contextlib.contextmanager
     def running(self) -> Iterator[str]:
         self.starts += 1

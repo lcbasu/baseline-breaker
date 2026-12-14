@@ -103,6 +103,10 @@ class Service(Protocol):
         """A context in which the service is up; yields its base URL."""
         ...
 
+    def cleanup(self) -> None:
+        """Undo `prepare`, such as removing a built image."""
+        ...
+
 
 @dataclass
 class UrlService:
@@ -124,6 +128,9 @@ class UrlService:
     @contextlib.contextmanager
     def running(self) -> Iterator[str]:
         yield self.base_url.rstrip("/")
+
+    def cleanup(self) -> None:
+        return None
 
 
 def _tail(text: str) -> str:
@@ -176,3 +183,7 @@ class DockerService:
             yield base_url
         finally:
             self.runner(["docker", "rm", "-f", container], DOCKER_TIMEOUT_S)
+
+    def cleanup(self) -> None:
+        # Every measurement builds its own tag; removing it keeps the disk from filling up.
+        self.runner(["docker", "image", "rm", "-f", self.image], DOCKER_TIMEOUT_S)

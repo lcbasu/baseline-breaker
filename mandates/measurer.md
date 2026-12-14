@@ -38,7 +38,8 @@ bb measure --adapter <adapter>:play --candidate-dir <stage folder> \
   --lock <lock file> --out measure/verdicts/stage-<n>
 ```
 
-and again with `--reference-dir <last accepted revision's build>`,
+and again with `--reference-dir` set to a clean checkout of the last accepted revision's
+stage folder (from `git worktree add`),
 `--reference-label previous` and `--require noninferior` once the stage has an accepted
 revision. Seeds come from the revision, so every revision meets runs it has not seen.
 Never choose seeds and never change the tool's thresholds.
