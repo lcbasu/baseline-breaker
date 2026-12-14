@@ -1,0 +1,3 @@
+* text=auto eol=lf
+# Vendored kickoff-kit data is byte-exact: never convert it.
+tests/fixtures/kit/** -text

@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+*.egg-info/
+dist/
+build/
+# Measurement output and room downloads stay out of this repository.
+runs/
+verdicts/
+room*.json
+.env
+.env.*
