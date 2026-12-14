@@ -30,12 +30,14 @@ owner="$("$band" whoami 2>/dev/null | grep -oE '@[a-z0-9._-]+' | head -1 | tr -d
 
 field() { sed -n "s/^$2: *//p" "$1" | head -1; }
 
-for seat in coordinator implementer spec-auditor measurer reviewer; do
+for seat in ${SEATS:-coordinator implementer spec-auditor measurer reviewer}; do
   m="${here}/mandates/${seat}.md"
   harness="$(field "$m" Harness)"; model="$(field "$m" Model)"; effort="$(field "$m" Effort)"
   case "$harness" in
     "Claude Code") transport=claude-code-cli; launcher="${launchers}/claude"; extra=(--claude-strict-mcp-config --claude-disallowed-tool Skill) ;;
-    "Codex")       transport=codex-app-server; launcher="${launchers}/codex"; extra=() ;;
+    "Codex")       transport=codex-app-server; launcher="${launchers}/codex"; extra=()
+                   # CODEX_MODEL / CODEX_EFFORT override the mandate (a ChatGPT login may not offer it)
+                   model="${CODEX_MODEL:-$model}"; effort="${CODEX_EFFORT:-$effort}" ;;
     *) echo "unknown harness '$harness' in $m" >&2; exit 1 ;;
   esac
   name="$(tr '-' ' ' <<<"$seat" | awk '{for(i=1;i<=NF;i++) $i=toupper(substr($i,1,1)) substr($i,2)} 1')"
