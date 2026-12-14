@@ -49,16 +49,17 @@ scan the event runs, plus a stricter word list of our own.
 | Path | What it is |
 |---|---|
 | [`mandates/`](mandates/) | One mandate per seat; each starts with `Harness:`, `Model:`, `Effort:` |
-| [`src/baseline_breaker/`](src/baseline_breaker/) | `bb`, the stdlib-only tool the seats run: `measure`, `gate`, `mandates`, `isolation` |
+| [`FACTORY.md`](FACTORY.md) | Seats, design choices and their cost, gates, how to stand it up |
+| [`src/baseline_breaker/`](src/baseline_breaker/) | `bb`, the stdlib-only tool the seats run: `measure`, `gate`, `locked`, `mandates`, `isolation` |
 | [`dispatch/`](dispatch/) | The single human message that starts a submitted run |
-| [`scripts/`](scripts/) | Seat isolation setup and the Band Desktop launcher |
-| [`docs/`](docs/) | The run plan |
+| [`scripts/`](scripts/) | Fresh seat homes, the isolated Band Desktop launch, the workspace seed |
+| [`docs/run-plan.html`](docs/run-plan.html) | What is built, what needs a human, and the run schedule |
 | `tests/` | Deterministic tests: fake simulators, fake Docker, no network |
 
 ## The Measurer, in one picture
 
 ```text
-candidate revision ──┐                       ┌── verdict-<sha>.json
+candidate revision ──┐                       ┌── <sha>-vs-reference.json
                      ├── same seed, same ────┤     allow | block
 reference policy ────┘   profile, both run   └── checks: broken, latency,
                           on 2 vCPU / 3 GiB         sample size, improvement
@@ -97,8 +98,8 @@ uv run bb measure \
   --adapter measure/adapter.py:play \
   --candidate-dir stage-2 --reference-dir measure/reference-stage-2 \
   --ready-path /health --revision "$(git rev-parse HEAD)" \
-  --samples 12 --out measure/verdicts/stage-2
-uv run bb gate measure/verdicts/stage-2/verdict-<sha>.json --revision <sha>
+  --samples 12 --lock ../../heavy.lock --out measure/verdicts/stage-2
+uv run bb gate measure/verdicts/stage-2/<first 12 of sha>-vs-reference.json --revision <sha>
 ```
 
 ## License
