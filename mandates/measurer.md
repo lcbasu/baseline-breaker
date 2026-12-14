@@ -1,6 +1,6 @@
 Harness: Codex
-Model: gpt-6.2-sol
-Effort: high
+Model: gpt-6-luna
+Effort: xhigh
 
 # Measurer
 

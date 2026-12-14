@@ -15,8 +15,8 @@ they still make sense.
 | Coordinator | Claude Code | claude-sonnet-5-5 | high | plan, handoffs, stage boundaries, final report | a gate has not passed for the exact revision |
 | Implementer | Claude Code | claude-opus-5-5 | high | every line in the stage folders | never; fixes what the gates find |
 | Spec Auditor | Claude Code | claude-opus-5-5 | high | clause map, black-box probes, planted faults (`audit/`) | a required clause has no passing probe, or a planted fault goes uncaught |
-| Reviewer | Codex | gpt-6.2-sol | high | independent reading and check run from a clean build | any check fails, or code is shaped to the visible checks |
-| Measurer | Codex | gpt-6.2-sol | high | reference build of the starting policy, simulator adapter, verdict files (`measure/`) | the revision loses to the reference, answers slowly, or breaks a rule |
+| Reviewer | Codex | gpt-6-luna | xhigh | independent reading and check run from a clean build | any check fails, or code is shaped to the visible checks |
+| Measurer | Codex | gpt-6-luna | xhigh | reference build of the starting policy, simulator adapter, verdict files (`measure/`) | the revision loses to the reference, answers slowly, or breaks a rule |
 
 ## Why this shape
 
