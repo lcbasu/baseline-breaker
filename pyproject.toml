@@ -1,0 +1,43 @@
+[project]
+name = "baseline-breaker"
+version = "0.1.0"
+description = "Measure a service against a reference policy on a simulator, and block any revision that loses, is slow or breaks a rule."
+readme = "README.md"
+license = "MIT OR Apache-2.0"
+license-files = ["LICENSE-MIT", "LICENSE-APACHE"]
+authors = [{ name = "Lokesh Basu" }]
+requires-python = ">=3.12"
+dependencies = []
+
+[project.scripts]
+bb = "baseline_breaker.cli:main"
+
+[dependency-groups]
+dev = ["pytest>=8", "pytest-cov>=6", "ruff>=0.8", "mypy>=1.13"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/baseline_breaker"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF", "PL", "PT", "S", "C4", "RET", "ARG", "BLE"]
+ignore = ["PLR0913", "S603", "S607"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "PLR2004", "S108", "S310", "S311", "ARG"]
+
+[tool.mypy]
+strict = true
+python_version = "3.12"
+files = ["src", "tests"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q --cov=baseline_breaker --cov-report=term-missing --cov-fail-under=90"
