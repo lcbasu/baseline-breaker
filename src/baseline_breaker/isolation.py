@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import json
 import pathlib
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 
 CLAUDE_VARIABLE = "CLAUDE_CONFIG_DIR"
@@ -22,6 +22,14 @@ ANCESTOR_INSTRUCTIONS = ("CLAUDE.md", "CLAUDE.local.md", "AGENTS.md", "AGENTS.ov
 CLAUDE_INJECTING_DIRS = ("skills", "agents", "commands", "output-styles", "plugins")
 CODEX_INSTRUCTIONS = ("AGENTS.md", "AGENTS.override.md")
 CODEX_INJECTING_DIRS = ("prompts", "skills")
+# Vendor defaults every fresh install gets; anything else in these folders is a leak.
+# Band's own runtime plugin, which Band installs into the seat home it launches.
+BAND_PLUGIN = "band-peer@jam"
+# claude.ai syncs its catalogue skills into any subscription login; only Anthropic's
+# own ones are tolerated (seats also run without the Skill tool).
+SYNCED_SKILL_SOURCE_PREFIX = "anthropic"
+# Codex ships its built-in skills under skills/.system.
+CODEX_SYSTEM_SKILLS = ".system"
 # A Codex session log names its working folder near the top of the file.
 CODEX_HEAD_BYTES = 8_192
 
@@ -39,6 +47,53 @@ def _non_empty_dir(path: pathlib.Path) -> bool:
     return path.is_dir() and any(path.iterdir())
 
 
+def _only_band_plugin(plugins: object) -> bool:
+    return isinstance(plugins, dict) and set(plugins) <= {BAND_PLUGIN}
+
+
+def _claude_skills_ok(skills: pathlib.Path) -> bool:
+    """Only claude.ai's synced Anthropic catalogue skills, nothing a person wrote."""
+    if {p.name for p in skills.iterdir()} != {"synced"}:
+        return False
+    for manifest in skills.glob("synced/*/manifest.json"):
+        try:
+            entries = json.loads(manifest.read_text()).get("skills", [])
+        except (json.JSONDecodeError, AttributeError):
+            return False
+        if not all(
+            str(e.get("source", "")).startswith(SYNCED_SKILL_SOURCE_PREFIX) for e in entries
+        ):
+            return False
+    return True
+
+
+def _claude_plugins_ok(plugins: pathlib.Path) -> bool:
+    """Only Band's own runtime plugin is installed."""
+    installed = plugins / "installed_plugins.json"
+    if not installed.is_file():
+        return not any(plugins.glob("cache/*/*"))
+    try:
+        data = json.loads(installed.read_text())
+    except json.JSONDecodeError:
+        return False
+    return isinstance(data, dict) and _only_band_plugin(data.get("plugins", {}))
+
+
+def _codex_skills_ok(skills: pathlib.Path) -> bool:
+    return {p.name for p in skills.iterdir()} <= {CODEX_SYSTEM_SKILLS}
+
+
+def _never(_path: pathlib.Path) -> bool:
+    return False
+
+
+CLAUDE_DIR_ALLOWED: dict[str, Callable[[pathlib.Path], bool]] = {
+    "skills": _claude_skills_ok,
+    "plugins": _claude_plugins_ok,
+}
+CODEX_DIR_ALLOWED: dict[str, Callable[[pathlib.Path], bool]] = {"skills": _codex_skills_ok}
+
+
 def _settings_findings(settings: pathlib.Path) -> list[Finding]:
     if not settings.is_file():
         return []
@@ -50,6 +105,8 @@ def _settings_findings(settings: pathlib.Path) -> list[Finding]:
         return [Finding(str(settings), "is not a JSON object")]
     findings = []
     for key in ("hooks", "enabledPlugins", "mcpServers"):
+        if key == "enabledPlugins" and _only_band_plugin(data.get(key) or {}):
+            continue
         if data.get(key):
             findings.append(Finding(str(settings), f"sets `{key}`; a seat must start without them"))
     return findings
@@ -67,7 +124,7 @@ def check_claude_home(home: pathlib.Path) -> list[Finding]:
     findings += [
         Finding(str(home / name), "is not empty; it would load into every seat")
         for name in CLAUDE_INJECTING_DIRS
-        if _non_empty_dir(home / name)
+        if _non_empty_dir(home / name) and not CLAUDE_DIR_ALLOWED.get(name, _never)(home / name)
     ]
     for name in ("settings.json", "settings.local.json"):
         findings += _settings_findings(home / name)
@@ -93,7 +150,7 @@ def check_codex_home(home: pathlib.Path) -> list[Finding]:
     findings += [
         Finding(str(home / name), "is not empty; it would load into every Codex seat")
         for name in CODEX_INJECTING_DIRS
-        if _non_empty_dir(home / name)
+        if _non_empty_dir(home / name) and not CODEX_DIR_ALLOWED.get(name, _never)(home / name)
     ]
     memories = home / "memories"
     if _non_empty_dir(memories):

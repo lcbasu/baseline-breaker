@@ -112,3 +112,51 @@ def test_project_name_matches_claude_codes_folder_naming(tmp_path: pathlib.Path)
     name = isolation.claude_project_name(tmp_path)
     assert name.startswith("-")
     assert "/" not in name
+
+
+def _vendor_defaults(claude: pathlib.Path, codex: pathlib.Path) -> pathlib.Path:
+    """What Band, claude.ai sync and Codex put into a fresh seat home."""
+    synced = claude / "skills" / "synced" / "org_user"
+    (synced / "pdf").mkdir(parents=True)
+    manifest = synced / "manifest.json"
+    manifest.write_text(json.dumps({"skills": [{"name": "pdf", "source": "anthropic-example"}]}))
+    plugins = claude / "plugins"
+    (plugins / "cache" / "jam" / "band-peer" / "0.6.2").mkdir(parents=True)
+    (plugins / "installed_plugins.json").write_text(
+        json.dumps({"version": 2, "plugins": {"band-peer@jam": [{"scope": "user"}]}})
+    )
+    (claude / "settings.json").write_text(json.dumps({"enabledPlugins": {"band-peer@jam": True}}))
+    (codex / "skills" / ".system" / "imagegen").mkdir(parents=True)
+    return manifest
+
+
+def test_vendor_defaults_pass(tmp_path: pathlib.Path) -> None:
+    claude, codex, workspace = clean_homes(tmp_path)
+    _vendor_defaults(claude, codex)
+    assert isolation.check_homes(claude, codex, workspace) == []
+
+
+def test_anything_beyond_vendor_defaults_is_found(tmp_path: pathlib.Path) -> None:
+    claude, codex, workspace = clean_homes(tmp_path)
+    manifest = _vendor_defaults(claude, codex)
+    manifest.write_text(json.dumps({"skills": [{"name": "mine", "source": "user"}]}))
+    (claude / "plugins" / "installed_plugins.json").write_text(
+        json.dumps({"plugins": {"band-peer@jam": [], "other@market": []}})
+    )
+    (claude / "settings.json").write_text(
+        json.dumps({"enabledPlugins": {"band-peer@jam": True, "other@market": True}})
+    )
+    (codex / "skills" / "mine").mkdir()
+    joined = "\n".join(str(f) for f in isolation.check_homes(claude, codex, workspace))
+    assert f"{claude / 'skills'}:" in joined
+    assert f"{claude / 'plugins'}:" in joined
+    assert "`enabledPlugins`" in joined
+    assert f"{codex / 'skills'}:" in joined
+
+
+def test_a_personal_skill_beside_synced_ones_is_found(tmp_path: pathlib.Path) -> None:
+    claude, codex, workspace = clean_homes(tmp_path)
+    _vendor_defaults(claude, codex)
+    (claude / "skills" / "html-doc").mkdir()
+    joined = "\n".join(str(f) for f in isolation.check_homes(claude, codex, workspace))
+    assert f"{claude / 'skills'}:" in joined
