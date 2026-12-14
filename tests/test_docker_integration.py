@@ -24,12 +24,15 @@ pytestmark = pytest.mark.skipif(
 def test_a_folder_built_service_plays_fresh_each_time() -> None:
     candidate = DockerService(label="candidate", context_dir=str(FOLDER), ready_path="/ready")
     candidate.prepare()
-    with toy_world.serve(toy_world.in_order) as reference_url:
-        reference = UrlService(label="reference", base_url=reference_url, ready_path="/ready")
-        reference.prepare()
-        pairs = measure.run_pairs(
-            toy_world.play, candidate, reference, measure.derive_seeds("f" * 40, 2, [])
-        )
+    try:
+        with toy_world.serve(toy_world.in_order) as reference_url:
+            reference = UrlService(label="reference", base_url=reference_url, ready_path="/ready")
+            reference.prepare()
+            pairs = measure.run_pairs(
+                toy_world.play, candidate, reference, measure.derive_seeds("f" * 40, 2, [])
+            )
+    finally:
+        candidate.cleanup()
     for pair in pairs:
         assert isinstance(pair.candidate, Outcome), pair.candidate
         assert isinstance(pair.reference, Outcome)
