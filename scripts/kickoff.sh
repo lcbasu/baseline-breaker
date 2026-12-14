@@ -20,3 +20,10 @@ msg="$(sed "s#<WORKSPACE>#${ws}#g" "$src")"
 grep -q '<WORKSPACE>' <<<"$msg" && { echo "unrendered placeholder" >&2; exit 1; }
 "$band" room send "$room" "$msg" --mention "$coord"
 echo "dispatch posted to @coordinator in room ${room} at $(date -u +%FT%TZ)"
+# Seats spawn on their first message: prove the coordinator's process is isolated.
+for _ in $(seq 1 30); do
+  "$here/scripts/check-seat-env.sh" "$run" 1 >/dev/null 2>&1 && { "$here/scripts/check-seat-env.sh" "$run" 1; exit 0; }
+  "$here/scripts/check-seat-env.sh" "$run" 1 2>/dev/null | grep -q '^LEAK' && break
+  sleep 2
+done
+"$here/scripts/check-seat-env.sh" "$run" 1 || { echo "ISOLATION FAILED: stop the run (band rm each seat)" >&2; exit 1; }
