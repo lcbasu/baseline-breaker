@@ -72,6 +72,17 @@ def _profiles(text: str | None) -> list[str]:
     return profiles
 
 
+def _load_adapter(spec: str) -> adapter.PlayFunction:
+    try:
+        return adapter.load(spec)
+    except (ValueError, OSError, AttributeError):
+        raise
+    except Exception as error:  # any import-time error in the adapter file, reported as such
+        raise ImportError(
+            f"adapter {spec} failed to import: {type(error).__name__}: {error}"
+        ) from error
+
+
 def cmd_measure(args: argparse.Namespace) -> int:
     if args.samples < verdict.MIN_PAIRS:
         return _error(
@@ -86,7 +97,7 @@ def cmd_measure(args: argparse.Namespace) -> int:
         verdict.validate_revision(args.revision)
         verdict.validate_label(args.reference_label)
         profiles = _profiles(args.profiles)
-        play = adapter.load(args.adapter)
+        play = _load_adapter(args.adapter)
         candidate = _service(
             CANDIDATE, args.candidate_url, args.candidate_dir, args.ready_path, args.ready_timeout
         )

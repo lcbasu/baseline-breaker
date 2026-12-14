@@ -105,6 +105,22 @@ def test_measure_usage_errors(
     assert message in capsys.readouterr().err
 
 
+def test_an_adapter_that_fails_to_import_is_a_usage_error(
+    tmp_path: pathlib.Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    broken = tmp_path / "broken.py"
+    broken.write_text("def play(:\n")
+    code = cli.main(
+        [
+            "measure", "--adapter", f"{broken}:play",
+            "--candidate-url", "http://127.0.0.1:9", "--reference-url", "http://127.0.0.1:9",
+            "--ready-path", "/ready", "--revision", REVISION, "--out", str(tmp_path),
+        ]
+    )  # fmt: skip
+    assert code == cli.USAGE
+    assert "failed to import: SyntaxError" in capsys.readouterr().err
+
+
 def test_service_needs_a_url_or_a_folder() -> None:
     with pytest.raises(ValueError, match="--candidate-url or --candidate-dir"):
         cli._service("candidate", None, None, "/ready")
