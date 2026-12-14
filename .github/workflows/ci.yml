@@ -24,6 +24,8 @@ jobs:
       - run: uv run ruff format --check src tests
       - run: uv run ruff check src tests
       - run: uv run mypy
+      - name: Shell scripts
+        run: shellcheck scripts/*.sh
 
   test:
     strategy:

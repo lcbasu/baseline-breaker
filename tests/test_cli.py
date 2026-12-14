@@ -1,5 +1,7 @@
 import json
 import pathlib
+import subprocess
+import sys
 
 import pytest
 
@@ -160,3 +162,15 @@ def test_locked_runs_the_command_and_returns_its_code(tmp_path: pathlib.Path) ->
     assert cli.main(["locked", "--lock", lock, "--", "false"]) == 1
     assert cli.main(["locked", "--lock", lock, "--"]) == cli.USAGE
     assert cli.main(["locked", "--lock", lock, "--", "definitely-not-a-program-bb"]) == cli.USAGE
+
+
+def test_module_entry_point_runs_without_an_install() -> None:
+    done = subprocess.run(
+        [sys.executable, "-m", "baseline_breaker", "--help"],
+        capture_output=True,
+        text=True,
+        check=False,
+        cwd=ROOT / "src",
+    )
+    assert done.returncode == 0
+    assert "measure" in done.stdout
