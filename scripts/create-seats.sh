@@ -20,8 +20,8 @@ result="${ws}/band-work/result"
 # Seats start through read-only launchers that pin this run's homes (jamd may run
 # under launchd and ignore the env Band was opened with).
 launchers="${HOME}/.bb-seats/${run}"
-for bin in claude codex; do
-  grep -q "bb-${run}'" "${launchers}/${bin}" 2>/dev/null \
+for bin in claude-coordinator claude-implementer claude-spec-auditor codex; do
+  grep -q "bb-${run}" "${launchers}/${bin}" 2>/dev/null \
     || { echo "missing ${launchers}/${bin}: run scripts/seat-launchers.sh ${run}" >&2; exit 1; }
 done
 
@@ -34,7 +34,7 @@ for seat in ${SEATS:-coordinator implementer spec-auditor measurer reviewer}; do
   m="${here}/mandates/${seat}.md"
   harness="$(field "$m" Harness)"; model="$(field "$m" Model)"; effort="$(field "$m" Effort)"
   case "$harness" in
-    "Claude Code") transport=claude-code-cli; launcher="${launchers}/claude"; extra=(--claude-strict-mcp-config --claude-disallowed-tool Skill) ;;
+    "Claude Code") transport=claude-code-cli; launcher="${launchers}/claude-${seat}"; extra=(--claude-strict-mcp-config --claude-disallowed-tool Skill) ;;
     "Codex")       transport=codex-app-server; launcher="${launchers}/codex"; extra=()
                    # CODEX_MODEL / CODEX_EFFORT override the mandate (a ChatGPT login may not offer it)
                    model="${CODEX_MODEL:-$model}"; effort="${CODEX_EFFORT:-$effort}" ;;
